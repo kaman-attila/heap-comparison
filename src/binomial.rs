@@ -41,7 +41,25 @@ impl PriorityQueue for BinomialHeap {
         self.merge(temp_heap);
     }
 
-    fn find_min(&self) -> Option<i64> {}
+    fn find_min(&self) -> Option<i64> {
+        if self.head.is_null() {
+            return None;
+        }
+
+        let mut current = self.head;
+        let mut min_key = unsafe { (*current).key };
+
+        unsafe {
+            while !current.is_null() {
+                if (*current).key < min_key {
+                    min_key = (*current).key;
+                }
+                current = (*current).sibling;
+            }
+        }
+
+        Some(min_key)
+    }
     fn merge(&mut self, other: Self) {}
     fn extract_min(&mut self) -> Option<i64> {}
     fn decrease_key(&mut self, old_key: i64, new_key: i64) {}
