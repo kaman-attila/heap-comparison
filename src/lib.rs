@@ -1,3 +1,6 @@
+pub mod binomial;
+pub mod fibonacci;
+
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stats {
     pub comparisons: u64,
@@ -5,7 +8,7 @@ pub struct Stats {
     pub cuts: u64,
 }
 
-trait PriorityQueue {
+pub trait PriorityQueue {
     fn new() -> Self;
     fn insert(&mut self, key: i64);
     fn find_min(&self) -> Option<i64>;
