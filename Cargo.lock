@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "HeapComparison"
+name = "heap_comparison"
 version = "0.1.0"
