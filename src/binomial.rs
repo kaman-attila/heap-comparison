@@ -60,11 +60,26 @@ impl PriorityQueue for BinomialHeap {
 
         Some(min_key)
     }
+
     fn merge(&mut self, other: Self) {}
     fn extract_min(&mut self) -> Option<i64> {}
     fn decrease_key(&mut self, old_key: i64, new_key: i64) {}
     fn delete(&mut self, key: i64) {}
-    fn len(&self) -> usize {}
+
+    fn len(&self) -> usize {
+        let mut length = 0;
+        let mut current = self.head;
+
+        unsafe {
+            while !current.is_null() {
+                length += 2usize.pow((*current).degree as u32);
+                current = (*current).sibling;
+            }
+        }
+
+        length
+    }
+
     fn stats(&self) -> Stats {}
     fn reset_stats(&mut self) {}
 }
