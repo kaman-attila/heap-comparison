@@ -114,6 +114,7 @@ impl PriorityQueue for BinomialHeap {
             self.min = ptr::null_mut();
             let mut root = self.head;
             while !root.is_null() {
+                self.stats.comparisons += 1;
                 if self.min.is_null() || (*root).key < (*self.min).key {
                     self.min = root;
                 }
@@ -124,7 +125,42 @@ impl PriorityQueue for BinomialHeap {
         }
     }
 
-    fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {}
+    fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {
+        assert!(new_key != i64::MIN, "i64::MIN is not a valid key");
+        
+        unsafe {
+            let mut current = *handle.0;
+            let current_key = (*current).key;
+
+            assert!(new_key <= current_key, "New key: ({new_key}) must be <= current key: ({current_key})");
+
+            (*current).key = new_key;
+
+            let mut parent = (*current).parent;
+            while !parent.is_null() {
+                self.stats.comparisons += 1;
+                if (*current).key < (*parent).key {
+                    std::mem::swap(&mut (*current).handle_slot, &mut (*parent).handle_slot);
+                    let temp_key = (*current).key;
+                    (*current).key = (*parent).key;
+                    (*parent).key = temp_key;
+
+                    let temp_handle_slot = (*current).handle_slot;
+                    (*current).handle_slot = (*parent).handle_slot;
+                    (*parent).handle_slot = temp_handle_slot;
+
+                    *(*current).handle_slot = current;
+                    *(*parent).handle_slot = parent;
+
+                    current = parent;
+                    parent = (*current).parent;
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+
     fn delete(&mut self, handle: Self::Handle) {}
 
     fn len(&self) -> usize {
@@ -144,7 +180,7 @@ impl PriorityQueue for BinomialHeap {
     fn stats(&self) -> Stats {
         self.stats
     }
-    
+
     fn reset_stats(&mut self) {
         self.stats = Stats { comparisons: 0, links: 0, cuts: 0 }
     }
