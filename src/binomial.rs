@@ -6,20 +6,28 @@ struct BinomialNode {
     parent: *mut BinomialNode,
     child: *mut BinomialNode,
     sibling: *mut BinomialNode,
+    handle_slot: *mut *mut BinomialNode,
     key: i64,
     degree: usize,
 }
 
+struct BinomialHandle(*mut *mut BinomialNode);
+
 struct BinomialHeap {
     head: *mut BinomialNode,
+    min: *mut BinomialNode,
 }
 
 impl PriorityQueue for BinomialHeap {
+    type Handle = BinomialHandle;
+
     fn new() -> Self {
-        BinomialHeap { head: std::ptr::null_mut() }
+        BinomialHeap { head: std::ptr::null_mut(), min: ptr::null_mut() }
     }
 
-    fn insert(&mut self, key: i64) {
+    fn insert(&mut self, key: i64) -> Self::Handle {
+        assert!(key != i64::MIN, "i64::MIN is not a valid key");
+
         let layout = Layout::new::<BinomialNode>();
 
         let node = unsafe {alloc(layout) as *mut BinomialNode };
@@ -27,18 +35,28 @@ impl PriorityQueue for BinomialHeap {
             handle_alloc_error(layout);
         }
 
+        let slot_layout = Layout::new::<*mut BinomialNode>();
+        let slot = unsafe { alloc(slot_layout) as *mut *mut BinomialNode };
+        if slot.is_null() {
+            handle_alloc_error(slot_layout);
+        }
+
         unsafe {
+            ptr::write(slot, node);
             ptr::write(node, BinomialNode {
                 parent: ptr::null_mut(),
                 child: ptr::null_mut(),
                 sibling: ptr::null_mut(),
+                handle_slot: slot,
                 key,
                 degree: 0,
             });
         }
 
-        let temp_heap = BinomialHeap { head: node };
+        let temp_heap = BinomialHeap { head: node, min: node };
         self.merge(temp_heap);
+
+        BinomialHandle(slot)
     }
 
     fn find_min(&self) -> Option<i64> {
