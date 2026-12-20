@@ -1,5 +1,5 @@
 use crate::{PriorityQueue, Stats};
-use std::alloc::{Layout, alloc, handle_alloc_error};
+use std::alloc::{Layout, alloc, handle_alloc_error, dealloc};
 use std::ptr;
 
 struct BinomialNode {
@@ -79,23 +79,18 @@ impl PriorityQueue for BinomialHeap {
     fn merge(&mut self, other: Self) {}
 
     fn extract_min(&mut self) -> Option<i64> {
-        if self.head.is_null() {
+        if self.min.is_null() {
             return None;
         }
 
-        let mut min_node = self.head;
+        let min_node = self.min;
         let mut min_prev: *mut BinomialNode = ptr::null_mut();
 
-        let mut previous: *mut BinomialNode = ptr::null_mut();
         let mut current = self.head;
 
         unsafe {
-            while !current.is_null() {
-                if (*current).key < (*min_node).key {
-                    min_node = current;
-                    min_prev = previous;
-                }
-                previous = current;
+            while !current.is_null() && current != min_node {
+                min_prev = current;
                 current = (*current).sibling;
             }
 
@@ -107,6 +102,21 @@ impl PriorityQueue for BinomialHeap {
 
             let min_key = (*min_node).key;
 
+            dealloc(
+                (*min_node).handle_slot as *mut u8,
+                Layout::new::<*mut BinomialNode>(),
+            );
+            dealloc(min_node as *mut u8, Layout::new::<BinomialNode>());
+            
+            self.min = ptr::null_mut();
+            let mut root = self.head;
+            while !root.is_null() {
+                if self.min.is_null() || (*root).key < (*self.min).key {
+                    self.min = root;
+                }
+                root = (*root).sibling;
+            }
+            
             Some(min_key)
         }
     }
