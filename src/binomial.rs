@@ -1,5 +1,5 @@
 use crate::{PriorityQueue, Stats};
-use std::alloc::{alloc, handle_alloc_error, Layout};
+use std::alloc::{Layout, alloc, handle_alloc_error};
 use std::ptr;
 
 struct BinomialNode {
@@ -22,7 +22,10 @@ impl PriorityQueue for BinomialHeap {
     type Handle = BinomialHandle;
 
     fn new() -> Self {
-        BinomialHeap { head: std::ptr::null_mut(), min: ptr::null_mut() }
+        BinomialHeap {
+            head: std::ptr::null_mut(),
+            min: ptr::null_mut(),
+        }
     }
 
     fn insert(&mut self, key: i64) -> Self::Handle {
@@ -30,7 +33,7 @@ impl PriorityQueue for BinomialHeap {
 
         let layout = Layout::new::<BinomialNode>();
 
-        let node = unsafe {alloc(layout) as *mut BinomialNode };
+        let node = unsafe { alloc(layout) as *mut BinomialNode };
         if node.is_null() {
             handle_alloc_error(layout);
         }
@@ -43,17 +46,23 @@ impl PriorityQueue for BinomialHeap {
 
         unsafe {
             ptr::write(slot, node);
-            ptr::write(node, BinomialNode {
-                parent: ptr::null_mut(),
-                child: ptr::null_mut(),
-                sibling: ptr::null_mut(),
-                handle_slot: slot,
-                key,
-                degree: 0,
-            });
+            ptr::write(
+                node,
+                BinomialNode {
+                    parent: ptr::null_mut(),
+                    child: ptr::null_mut(),
+                    sibling: ptr::null_mut(),
+                    handle_slot: slot,
+                    key,
+                    degree: 0,
+                },
+            );
         }
 
-        let temp_heap = BinomialHeap { head: node, min: node };
+        let temp_heap = BinomialHeap {
+            head: node,
+            min: node,
+        };
         self.merge(temp_heap);
 
         BinomialHandle(slot)
@@ -97,13 +106,13 @@ impl PriorityQueue for BinomialHeap {
             }
 
             let min_key = (*min_node).key;
-            
+
             Some(min_key)
         }
     }
 
-    fn decrease_key(&mut self, old_key: i64, new_key: i64) {}
-    fn delete(&mut self, key: i64) {}
+    fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {}
+    fn delete(&mut self, handle: Self::Handle) {}
 
     fn len(&self) -> usize {
         let mut length = 0;
@@ -119,6 +128,8 @@ impl PriorityQueue for BinomialHeap {
         length
     }
 
-    fn stats(&self) -> Stats {}
+    fn stats(&self) -> Stats {
+        todo!()
+    }
     fn reset_stats(&mut self) {}
 }
