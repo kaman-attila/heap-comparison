@@ -9,13 +9,15 @@ pub struct Stats {
 }
 
 pub trait PriorityQueue {
+    type Handle;
+
     fn new() -> Self;
-    fn insert(&mut self, key: i64);
+    fn insert(&mut self, key: i64) -> Self::Handle;
     fn find_min(&self) -> Option<i64>;
     fn merge(&mut self, other: Self);
     fn extract_min(&mut self) -> Option<i64>;
-    fn decrease_key(&mut self, old_key: i64, new_key: i64);
-    fn delete(&mut self, key: i64);
+    fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64);
+    fn delete(&mut self, handle: Self::Handle);
     fn len(&self) -> usize;
     fn is_empty(&self) -> bool {
         self.len() == 0
