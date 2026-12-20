@@ -62,7 +62,40 @@ impl PriorityQueue for BinomialHeap {
     }
 
     fn merge(&mut self, other: Self) {}
-    fn extract_min(&mut self) -> Option<i64> {}
+
+    fn extract_min(&mut self) -> Option<i64> {
+        if self.head.is_null() {
+            return None;
+        }
+
+        let mut min_node = self.head;
+        let mut min_prev: *mut BinomialNode = ptr::null_mut();
+
+        let mut previous: *mut BinomialNode = ptr::null_mut();
+        let mut current = self.head;
+
+        unsafe {
+            while !current.is_null() {
+                if (*current).key < (*min_node).key {
+                    min_node = current;
+                    min_prev = previous;
+                }
+                previous = current;
+                current = (*current).sibling;
+            }
+
+            if min_prev.is_null() {
+                self.head = (*min_node).sibling;
+            } else {
+                (*min_prev).sibling = (*min_node).sibling;
+            }
+
+            let min_key = (*min_node).key;
+            
+            Some(min_key)
+        }
+    }
+
     fn decrease_key(&mut self, old_key: i64, new_key: i64) {}
     fn delete(&mut self, key: i64) {}
 
