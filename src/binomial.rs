@@ -16,6 +16,7 @@ struct BinomialHandle(*mut *mut BinomialNode);
 struct BinomialHeap {
     head: *mut BinomialNode,
     min: *mut BinomialNode,
+    stats: Stats,
 }
 
 impl PriorityQueue for BinomialHeap {
@@ -25,6 +26,7 @@ impl PriorityQueue for BinomialHeap {
         BinomialHeap {
             head: std::ptr::null_mut(),
             min: ptr::null_mut(),
+            stats: Stats { comparisons: 0, links: 0, cuts: 0 }
         }
     }
 
@@ -62,6 +64,7 @@ impl PriorityQueue for BinomialHeap {
         let temp_heap = BinomialHeap {
             head: node,
             min: node,
+            stats: Stats { comparisons: 0, links: 0, cuts: 0 }
         };
         self.merge(temp_heap);
 
@@ -116,7 +119,7 @@ impl PriorityQueue for BinomialHeap {
                 }
                 root = (*root).sibling;
             }
-            
+
             Some(min_key)
         }
     }
@@ -139,7 +142,10 @@ impl PriorityQueue for BinomialHeap {
     }
 
     fn stats(&self) -> Stats {
-        todo!()
+        self.stats
     }
-    fn reset_stats(&mut self) {}
+    
+    fn reset_stats(&mut self) {
+        self.stats = Stats { comparisons: 0, links: 0, cuts: 0 }
+    }
 }
