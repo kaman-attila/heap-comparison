@@ -132,7 +132,32 @@ impl PriorityQueue for FibonacciHeap {
         todo!()
     }
 
-    fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {}
+    fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {
+        assert!(new_key != i64::MIN, "i64::MIN is not a valid key");
+
+        unsafe {
+            let current = *handle.0;
+            let current_key = (*current).key;
+
+            assert!(
+                new_key <= current_key,
+                "New key: ({new_key}) must be <= current key: ({current_key})"
+            );
+
+            (*current).key = new_key;
+
+            let parent = (*current).parent;
+
+            if !parent.is_null() && (*current).key < (*parent).key {
+                todo!()
+            }
+
+            if (*current).key < (*self.root).key {
+                self.root = current;
+            }
+        }
+
+    }
 
     fn delete(&mut self, handle: Self::Handle) {}
 
