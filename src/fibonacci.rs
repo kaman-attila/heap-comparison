@@ -37,7 +37,57 @@ impl PriorityQueue for FibonacciHeap {
     }
 
     fn insert(&mut self, key: i64) -> Self::Handle {
-        todo!()
+        assert!(key != i64::MIN, "i64::MIN is not a valid key");
+
+        let layout = Layout::new::<FibonacciNode>();
+
+        let node = unsafe { alloc(layout) as *mut FibonacciNode };
+        if node.is_null() {
+            handle_alloc_error(layout);
+        }
+
+        let slot_layout = Layout::new::<*mut FibonacciNode>();
+        let slot = unsafe { alloc(slot_layout) as *mut *mut FibonacciNode };
+        if slot.is_null() {
+            handle_alloc_error(slot_layout);
+        }
+
+        unsafe {
+            ptr::write(slot, node);
+            ptr::write(
+                node,
+                FibonacciNode {
+                    parent: ptr::null_mut(),
+                    child: ptr::null_mut(),
+                    left: ptr::null_mut(),
+                    right: ptr::null_mut(),
+                    handle_slot: slot,
+                    key,
+                    degree: 0,
+                    mark: false,
+                },
+            );
+
+            if self.root.is_null() {
+                (*node).left = node;
+                (*node).right = node;
+                self.root = node;
+            } else {
+                let left = (*self.root).left;
+                (*node).left = left;
+                (*node).right = self.root;
+                (*left).right = node;
+                (*self.root).left = node;
+            }
+
+            if key < (*self.root).key {
+                self.root = node;
+            }
+        }
+
+        self.size += 1;
+
+        FibonacciHandle(slot)
     }
 
     fn find_min(&self) -> Option<i64> {
