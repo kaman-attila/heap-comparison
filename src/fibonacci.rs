@@ -98,7 +98,35 @@ impl PriorityQueue for FibonacciHeap {
         unsafe { Some((*self.root).key) }
     }
 
-    fn merge(&mut self, other: Self) {}
+    fn merge(&mut self, other: Self) {
+        if other.is_empty() {
+            return;
+        }
+
+        if self.is_empty() {
+            self.root = other.root;
+            self.size = other.size;
+
+            return;
+        }
+
+        unsafe {
+            let self_left = (*self.root).left;
+            let other_left = (*other.root).left;
+
+            (*self_left).right = other.root;
+            (*other.root).left = self_left;
+
+            (*other_left).right = self.root;
+            (*self.root).left = other_left;
+
+            if (*other.root).key < (*self.root).key {
+                self.root = other.root;
+            }
+        }
+
+        self.size += other.size;
+    }
 
     fn extract_min(&mut self) -> Option<i64> {
         todo!()
