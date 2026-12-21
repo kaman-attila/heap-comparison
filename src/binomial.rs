@@ -24,7 +24,7 @@ impl PriorityQueue for BinomialHeap {
 
     fn new() -> Self {
         BinomialHeap {
-            head: std::ptr::null_mut(),
+            head: ptr::null_mut(),
             min: ptr::null_mut(),
             stats: Stats {
                 comparisons: 0,
@@ -151,7 +151,6 @@ impl PriorityQueue for BinomialHeap {
             while !parent.is_null() {
                 self.stats.comparisons += 1;
                 if (*current).key < (*parent).key {
-                    std::mem::swap(&mut (*current).handle_slot, &mut (*parent).handle_slot);
                     let temp_key = (*current).key;
                     (*current).key = (*parent).key;
                     (*parent).key = temp_key;

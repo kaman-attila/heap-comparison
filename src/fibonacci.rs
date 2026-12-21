@@ -16,7 +16,7 @@ struct FibonacciNode {
 struct FibonacciHandle(*mut *mut FibonacciNode);
 
 struct FibonacciHeap {
-    head: *mut FibonacciNode,
+    root: *mut FibonacciNode,
     size: usize,
     stats: Stats,
 }
@@ -26,7 +26,7 @@ impl PriorityQueue for FibonacciHeap {
 
     fn new() -> Self {
         FibonacciHeap {
-            head: std::ptr::null_mut(),
+            root: ptr::null_mut(),
             size: 0,
             stats: Stats {
                 comparisons: 0,
@@ -35,4 +35,36 @@ impl PriorityQueue for FibonacciHeap {
             },
         }
     }
+
+    fn insert(&mut self, key: i64) -> Self::Handle {
+        todo!()
+    }
+
+    fn find_min(&self) -> Option<i64> {
+        if self.root.is_null() {
+            return None;
+        }
+
+        unsafe { Some((*self.root).key) }
+    }
+
+    fn merge(&mut self, other: Self) {}
+
+    fn extract_min(&mut self) -> Option<i64> {
+        todo!()
+    }
+
+    fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {}
+
+    fn delete(&mut self, handle: Self::Handle) {}
+
+    fn len(&self) -> usize {
+        todo!()
+    }
+
+    fn stats(&self) -> Stats {
+        todo!()
+    }
+
+    fn reset_stats(&mut self) {}
 }
