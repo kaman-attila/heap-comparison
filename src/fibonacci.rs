@@ -59,7 +59,7 @@ impl PriorityQueue for FibonacciHeap {
     fn delete(&mut self, handle: Self::Handle) {}
 
     fn len(&self) -> usize {
-        todo!()
+        self.size
     }
 
     fn stats(&self) -> Stats {
