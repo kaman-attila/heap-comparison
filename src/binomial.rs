@@ -1,5 +1,5 @@
 use crate::{PriorityQueue, Stats};
-use std::alloc::{Layout, alloc, handle_alloc_error, dealloc};
+use std::alloc::{Layout, alloc, dealloc, handle_alloc_error};
 use std::ptr;
 
 struct BinomialNode {
@@ -26,7 +26,11 @@ impl PriorityQueue for BinomialHeap {
         BinomialHeap {
             head: std::ptr::null_mut(),
             min: ptr::null_mut(),
-            stats: Stats { comparisons: 0, links: 0, cuts: 0 }
+            stats: Stats {
+                comparisons: 0,
+                links: 0,
+                cuts: 0,
+            },
         }
     }
 
@@ -64,7 +68,11 @@ impl PriorityQueue for BinomialHeap {
         let temp_heap = BinomialHeap {
             head: node,
             min: node,
-            stats: Stats { comparisons: 0, links: 0, cuts: 0 }
+            stats: Stats {
+                comparisons: 0,
+                links: 0,
+                cuts: 0,
+            },
         };
         self.merge(temp_heap);
 
@@ -110,7 +118,7 @@ impl PriorityQueue for BinomialHeap {
                 Layout::new::<*mut BinomialNode>(),
             );
             dealloc(min_node as *mut u8, Layout::new::<BinomialNode>());
-            
+
             self.min = ptr::null_mut();
             let mut root = self.head;
             while !root.is_null() {
@@ -127,12 +135,15 @@ impl PriorityQueue for BinomialHeap {
 
     fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {
         assert!(new_key != i64::MIN, "i64::MIN is not a valid key");
-        
+
         unsafe {
             let mut current = *handle.0;
             let current_key = (*current).key;
 
-            assert!(new_key <= current_key, "New key: ({new_key}) must be <= current key: ({current_key})");
+            assert!(
+                new_key <= current_key,
+                "New key: ({new_key}) must be <= current key: ({current_key})"
+            );
 
             (*current).key = new_key;
 
@@ -182,6 +193,10 @@ impl PriorityQueue for BinomialHeap {
     }
 
     fn reset_stats(&mut self) {
-        self.stats = Stats { comparisons: 0, links: 0, cuts: 0 }
+        self.stats = Stats {
+            comparisons: 0,
+            links: 0,
+            cuts: 0,
+        }
     }
 }
