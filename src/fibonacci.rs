@@ -63,8 +63,14 @@ impl PriorityQueue for FibonacciHeap {
     }
 
     fn stats(&self) -> Stats {
-        todo!()
+        self.stats
     }
 
-    fn reset_stats(&mut self) {}
+    fn reset_stats(&mut self) {
+        self.stats = Stats {
+            comparisons: 0,
+            links: 0,
+            cuts: 0,
+        }
+    }
 }
