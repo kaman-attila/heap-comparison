@@ -35,9 +35,12 @@ impl FibonacciHeap {
             (*current).key = new_key;
 
             let parent = (*current).parent;
-
             if !parent.is_null() && (*current).key < (*parent).key {
-                todo!()
+                self.stats.comparisons += 1;
+                if (*current).key < (*parent).key {
+                    self.cut(current, parent);
+                    self.cascading_cut(parent);
+                }
             }
 
             if (*current).key < (*self.root).key {
@@ -62,7 +65,7 @@ impl FibonacciHeap {
         }
     }
 
-    fn cut(&mut self, mut node: *mut FibonacciNode, parent: *mut FibonacciNode) {
+    fn cut(&mut self, node: *mut FibonacciNode, parent: *mut FibonacciNode) {
         unsafe {
             if (*node).right == node {
                 (*parent).child = ptr::null_mut();
