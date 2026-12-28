@@ -45,6 +45,58 @@ impl FibonacciHeap {
             }
         }
     }
+
+    fn cascading_cut(&mut self, mut node: *mut FibonacciNode) {
+        unsafe {
+            let mut parent = (*node).parent;
+            while !parent.is_null() {
+                if !(*node).mark {
+                    (*node).mark = true;
+                    break;
+                }
+
+                self.cut(node, parent);
+                node = parent;
+                parent = (*node).parent;
+            }
+        }
+    }
+
+    fn cut(&mut self, mut node: *mut FibonacciNode, parent: *mut FibonacciNode) {
+        unsafe {
+            if (*node).right == node {
+                (*parent).child = ptr::null_mut();
+            } else {
+                let left = (*node).left;
+                let right = (*node).right;
+                (*left).right = right;
+                (*right).left = left;
+
+                if (*parent).child == node {
+                    (*parent).child = right;
+                }
+            }
+
+            (*parent).degree -= 1;
+
+            self.splice(node);
+
+            (*node).parent = ptr::null_mut();
+            (*node).mark = false;
+
+            self.stats.cuts += 1;
+        }
+    }
+
+    fn splice(&mut self, node: *mut FibonacciNode) {
+        unsafe {
+            let root = (*self).root;
+            (*node).left = (*root).left;
+            (*node).right = root;
+            (*root).left = node;
+            (*(*root).left).right = node;
+        }
+    }
 }
 
 impl PriorityQueue for FibonacciHeap {
