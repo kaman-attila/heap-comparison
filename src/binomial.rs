@@ -19,6 +19,51 @@ struct BinomialHeap {
     stats: Stats,
 }
 
+impl BinomialHeap {
+    fn decrease_key_unchecked(&mut self, handle: &BinomialHandle, new_key: i64) {
+        unsafe {
+            let mut current = *handle.0;
+            let current_key = (*current).key;
+
+            assert!(
+                new_key <= current_key,
+                "New key: ({new_key}) must be <= current key: ({current_key})"
+            );
+
+            (*current).key = new_key;
+
+            let mut parent = (*current).parent;
+            while !parent.is_null() {
+                self.stats.comparisons += 1;
+                if (*current).key < (*parent).key {
+                    let temp_key = (*current).key;
+                    (*current).key = (*parent).key;
+                    (*parent).key = temp_key;
+
+                    let temp_handle_slot = (*current).handle_slot;
+                    (*current).handle_slot = (*parent).handle_slot;
+                    (*parent).handle_slot = temp_handle_slot;
+
+                    *(*current).handle_slot = current;
+                    *(*parent).handle_slot = parent;
+
+                    current = parent;
+                    parent = (*current).parent;
+                } else {
+                    break;
+                }
+            }
+
+            if current != self.min {
+                self.stats.comparisons += 1;
+                if (*current).key < (*self.min).key {
+                    self.min = current;
+                }
+            }
+        }
+    }
+}
+
 impl PriorityQueue for BinomialHeap {
     type Handle = BinomialHandle;
 
@@ -136,42 +181,14 @@ impl PriorityQueue for BinomialHeap {
     fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {
         assert!(new_key != i64::MIN, "i64::MIN is not a valid key");
 
-        unsafe {
-            let mut current = *handle.0;
-            let current_key = (*current).key;
-
-            assert!(
-                new_key <= current_key,
-                "New key: ({new_key}) must be <= current key: ({current_key})"
-            );
-
-            (*current).key = new_key;
-
-            let mut parent = (*current).parent;
-            while !parent.is_null() {
-                self.stats.comparisons += 1;
-                if (*current).key < (*parent).key {
-                    let temp_key = (*current).key;
-                    (*current).key = (*parent).key;
-                    (*parent).key = temp_key;
-
-                    let temp_handle_slot = (*current).handle_slot;
-                    (*current).handle_slot = (*parent).handle_slot;
-                    (*parent).handle_slot = temp_handle_slot;
-
-                    *(*current).handle_slot = current;
-                    *(*parent).handle_slot = parent;
-
-                    current = parent;
-                    parent = (*current).parent;
-                } else {
-                    break;
-                }
-            }
-        }
+        self.decrease_key_unchecked(handle, new_key);
     }
 
-    fn delete(&mut self, handle: Self::Handle) {}
+    fn delete(&mut self, handle: Self::Handle) {
+        self.decrease_key_unchecked(&handle, i64::MIN);
+
+        self.extract_min();
+    }
 
     fn len(&self) -> usize {
         let mut length = 0;

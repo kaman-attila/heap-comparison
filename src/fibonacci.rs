@@ -156,10 +156,16 @@ impl PriorityQueue for FibonacciHeap {
                 self.root = current;
             }
         }
-
     }
 
-    fn delete(&mut self, handle: Self::Handle) {}
+    fn delete(&mut self, handle: Self::Handle) {
+        unsafe {
+            let node = *handle.0;
+            assert!(!node.is_null(), "handle is not valid.");
+
+            todo!()
+        }
+    }
 
     fn len(&self) -> usize {
         self.size
