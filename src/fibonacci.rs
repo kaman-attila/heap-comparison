@@ -21,6 +21,32 @@ struct FibonacciHeap {
     stats: Stats,
 }
 
+impl FibonacciHeap {
+    fn decrease_key_unchecked(&mut self, handle: &FibonacciHandle, new_key: i64) {
+        unsafe {
+            let current = *handle.0;
+            let current_key = (*current).key;
+
+            assert!(
+                new_key <= current_key,
+                "New key: ({new_key}) must be <= current key: ({current_key})"
+            );
+
+            (*current).key = new_key;
+
+            let parent = (*current).parent;
+
+            if !parent.is_null() && (*current).key < (*parent).key {
+                todo!()
+            }
+
+            if (*current).key < (*self.root).key {
+                self.root = current;
+            }
+        }
+    }
+}
+
 impl PriorityQueue for FibonacciHeap {
     type Handle = FibonacciHandle;
 
@@ -135,36 +161,13 @@ impl PriorityQueue for FibonacciHeap {
     fn decrease_key(&mut self, handle: &Self::Handle, new_key: i64) {
         assert!(new_key != i64::MIN, "i64::MIN is not a valid key");
 
-        unsafe {
-            let current = *handle.0;
-            let current_key = (*current).key;
-
-            assert!(
-                new_key <= current_key,
-                "New key: ({new_key}) must be <= current key: ({current_key})"
-            );
-
-            (*current).key = new_key;
-
-            let parent = (*current).parent;
-
-            if !parent.is_null() && (*current).key < (*parent).key {
-                todo!()
-            }
-
-            if (*current).key < (*self.root).key {
-                self.root = current;
-            }
-        }
+        self.decrease_key_unchecked(handle, new_key);
     }
 
     fn delete(&mut self, handle: Self::Handle) {
-        unsafe {
-            let node = *handle.0;
-            assert!(!node.is_null(), "handle is not valid.");
+        self.decrease_key_unchecked(&handle, i64::MIN);
 
-            todo!()
-        }
+        self.extract_min();
     }
 
     fn len(&self) -> usize {
