@@ -95,6 +95,34 @@ impl BinomialHeap {
             (head, splice_point)
         }
     }
+
+    fn link_trees(&mut self, a: *mut BinomialNode, b: *mut BinomialNode) -> *mut BinomialNode {
+        unsafe {
+            self.stats.comparisons += 1;
+            let mut bigger = a;
+            let mut smaller = b;
+            if (*a).key <= (*b).key {
+                bigger = b;
+                smaller = a;
+            }
+
+            (*bigger).parent = smaller;
+            (*bigger).sibling = (*smaller).child;
+
+            (*smaller).child = bigger;
+            (*smaller).degree += 1;
+            (*smaller).parent = ptr::null_mut();
+            (*smaller).sibling = ptr::null_mut();
+
+            self.stats.links += 1;
+
+            if bigger == self.min {
+                self.min = bigger;
+            }
+
+            smaller
+        }
+    }
 }
 
 impl PriorityQueue for BinomialHeap {
@@ -194,7 +222,48 @@ impl PriorityQueue for BinomialHeap {
             let mut next = (*current).sibling;
             let mut in_tail = false;
 
-            next = (*current).sibling;
+            while !next.is_null() {
+                if next == splice_point {
+                    in_tail = true;
+                }
+
+                self.stats.comparisons += 1;
+                if (*current).degree != (*next).degree {
+                    if in_tail {
+                        break;
+                    }
+
+                    previous = current;
+                    current = next;
+                } else {
+                    let next_of_next = (*next).sibling;
+                    let mut are_there_three = false;
+
+                    if !in_tail && !next_of_next.is_null() {
+                        self.stats.comparisons += 1;
+                        if (*next_of_next).degree == (*current).degree {
+                            are_there_three = true;
+                        }
+                    }
+
+                    if are_there_three {
+                        previous = current;
+                        current = next;
+                    } else {
+                        let merged = self.link_trees(current, next);
+                        (*merged).sibling = next_of_next;
+
+                        if previous.is_null() {
+                            self.head = merged;
+                        } else {
+                            (*previous).sibling = merged;
+                        }
+                        current = merged;
+                    }
+                }
+
+                next = (*current).sibling;
+            }
         }
     }
 
