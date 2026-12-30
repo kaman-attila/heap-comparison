@@ -380,3 +380,29 @@ impl PriorityQueue for BinomialHeap {
         }
     }
 }
+
+impl Drop for BinomialHeap {
+    fn drop(&mut self) {
+        if self.head.is_null() {
+            return;
+        }
+
+        let node_layout = Layout::new::<BinomialNode>();
+        let slot_layout = Layout::new::<*mut BinomialNode>();
+        let mut stack = vec![self.head];
+
+        unsafe {
+            while let Some(node) = stack.pop() {
+                if !(*node).sibling.is_null() {
+                    stack.push((*node).sibling);
+                }
+                if !(*node).child.is_null() {
+                    stack.push((*node).child);
+                }
+
+                dealloc((*node).handle_slot as *mut u8, slot_layout);
+                dealloc(node as *mut u8, node_layout);
+            }
+        }
+    }
+}
