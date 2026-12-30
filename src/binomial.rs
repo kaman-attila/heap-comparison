@@ -62,6 +62,39 @@ impl BinomialHeap {
             }
         }
     }
+
+    fn merge_root_lists(
+        &mut self,
+        mut a: *mut BinomialNode,
+        mut b: *mut BinomialNode,
+    ) -> (*mut BinomialNode, *mut BinomialNode) {
+        let mut head: *mut BinomialNode = ptr::null_mut();
+        let mut tail: *mut BinomialNode = ptr::null_mut();
+
+        unsafe {
+            while !a.is_null() && !b.is_null() {
+                self.stats.comparisons += 1;
+                let chosen = if (*a).degree <= (*b).degree {
+                    &mut a
+                } else {
+                    &mut b
+                };
+                let next = *chosen;
+                *chosen = (**chosen).sibling;
+
+                if tail.is_null() {
+                    head = next;
+                } else {
+                    (*tail).sibling = next;
+                }
+                tail = next;
+            }
+            let splice_point = if !a.is_null() { a } else { b };
+            (*tail).sibling = splice_point;
+
+            (head, splice_point)
+        }
+    }
 }
 
 impl PriorityQueue for BinomialHeap {
@@ -132,7 +165,38 @@ impl PriorityQueue for BinomialHeap {
         unsafe { Some((*self.min).key) }
     }
 
-    fn merge(&mut self, other: Self) {}
+    fn merge(&mut self, mut other: Self) {
+        if other.head.is_null() {
+            return;
+        }
+
+        if self.head.is_null() {
+            self.head = other.head;
+            self.min = other.min;
+            other.head = ptr::null_mut();
+            other.min = ptr::null_mut();
+            return;
+        }
+
+        unsafe {
+            self.stats.comparisons += 1;
+            if (*other.min).key < (*self.min).key {
+                self.min = other.min;
+            }
+
+            let (merged_head, splice_point) = self.merge_root_lists(self.head, other.head);
+            self.head = merged_head;
+            other.head = ptr::null_mut();
+            other.min = ptr::null_mut();
+
+            let mut previous: *mut BinomialNode = ptr::null_mut();
+            let mut current = self.head;
+            let mut next = (*current).sibling;
+            let mut in_tail = false;
+
+            next = (*current).sibling;
+        }
+    }
 
     fn extract_min(&mut self) -> Option<i64> {
         if self.min.is_null() {
