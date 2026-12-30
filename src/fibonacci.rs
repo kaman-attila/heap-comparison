@@ -241,3 +241,37 @@ impl PriorityQueue for FibonacciHeap {
         }
     }
 }
+
+impl Drop for FibonacciHeap {
+    fn drop(&mut self) {
+        if self.root.is_null() {
+            return;
+        }
+
+        let node_layout = Layout::new::<FibonacciNode>();
+        let slot_layout = Layout::new::<*mut FibonacciNode>();
+        let mut stack = vec![self.root];
+
+        unsafe {
+            while let Some(start_node) = stack.pop() {
+                let mut current = start_node;
+
+                loop {
+                    let next = (*current).right;
+                    let child = (*current).child;
+                    if !child.is_null() {
+                        stack.push(child);
+                    }
+
+                    dealloc((*current).handle_slot as *mut u8, slot_layout);
+                    dealloc(current as *mut u8, node_layout);
+
+                    current = next;
+                    if current == start_node {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+}
