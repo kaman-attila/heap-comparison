@@ -290,6 +290,7 @@ impl PriorityQueue for BinomialHeap {
             }
 
             let min_key = (*min_node).key;
+            let mut child = (*min_node).child;
 
             dealloc(
                 (*min_node).handle_slot as *mut u8,
@@ -301,10 +302,40 @@ impl PriorityQueue for BinomialHeap {
             let mut root = self.head;
             while !root.is_null() {
                 self.stats.comparisons += 1;
-                if self.min.is_null() || (*root).key < (*self.min).key {
+                if (*root).key < (*self.min).key {
                     self.min = root;
                 }
                 root = (*root).sibling;
+            }
+
+            let mut rev_head: *mut BinomialNode = ptr::null_mut();
+            let mut last_child: *mut BinomialNode = ptr::null_mut();
+
+            while !child.is_null() {
+                let next_child = (*child).sibling;
+                (*child).sibling = rev_head;
+                (*child).parent = ptr::null_mut();
+                rev_head = child;
+
+                if last_child.is_null() {
+                    last_child = child;
+                } else {
+                    self.stats.comparisons += 1;
+                    if (*child).key < (*last_child).key {
+                        last_child = child;
+                    }
+                }
+
+                child = next_child;
+            }
+
+            if !rev_head.is_null() {
+                let child_heap = BinomialHeap {
+                    head: rev_head,
+                    min: last_child,
+                    stats: Stats::default(),
+                };
+                self.merge(child_heap);
             }
 
             Some(min_key)
